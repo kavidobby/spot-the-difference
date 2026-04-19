@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nature Spotter PWA</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007bff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <style>
+        :root { --btn: #007bff; --btn-h: #0056b3; --bg: #f0f4f8; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        #landing { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; width: 100%; text-align: center; }
+        .card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 85%; max-width: 400px; }
+        #game { display: none; padding: 20px; flex-direction: column; align-items: center; }
+        .viewport { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; }
+        .img-box { position: relative; background: white; padding: 8px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        img { width: 450px; max-width: 90vw; border-radius: 6px; display: block; }
+        canvas { position: absolute; top: 8px; left: 8px; pointer-events: none; }
+        .btn { padding: 15px 30px; background: var(--btn); color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+        .shake { animation: shake 0.4s; }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-10px);} 75% {transform: translateX(10px);} }
+        #fw { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 99; }
+    </style>
+</head>
+<body>
+    <div id="landing">
+        <div class="card">
+            <h1>🏕️ Nature Spotter</h1>
+            <p>Find 8 differences to win!</p>
+            <button class="btn" onclick="start()">START GAME</button>
+        </div>
+    </div>
+    <div id="game">
+        <h2 id="score">Found: 0 / 8</h2>
+        <div class="viewport" id="area">
+            <div class="img-box"><img src="left_image.jpg"></div>
+            <div class="img-box" onclick="check(event)">
+                <img src="right_image.jpg" id="target">
+                <canvas id="cvs"></canvas>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button class="btn" onclick="reveal()">Reveal</button>
+            <button class="btn" onclick="location.reload()">Refresh</button>
+        </div>
+    </div>
+    <canvas id="fw"></canvas>
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+        const diffs = [
+            {x:268, y:468, r:30, f:false}, {x:165, y:590, r:50, f:false},
+            {x:775, y:668, r:25, f:false}, {x:885, y:665, r:35, f:false},
+            {x:335, y:575, r:20, f:false}, {x:265, y:545, r:35, f:false},
+            {x:388, y:658, r:25, f:false}, {x:845, y:725, r:25, f:false}
+        ];
+        let found = 0;
+        const cvs = document.getElementById('cvs');
+        const ctx = cvs.getContext('2d');
+        const img = document.getElementById('target');
+        function start() {
+            document.getElementById('landing').style.display='none';
+            document.getElementById('game').style.display='flex';
+            cvs.width = img.clientWidth; cvs.height = img.clientHeight;
+        }
+        function check(e) {
+            const r = img.getBoundingClientRect();
+            const x = e.clientX - r.left, y = e.clientY - r.top;
+            const s = img.naturalWidth / img.clientWidth;
+            let hit = false;
+            diffs.forEach(d => {
+                const sx = d.x/s, sy = d.y/s, sr = d.r/s;
+                if (Math.sqrt((x-sx)**2 + (y-sy)**2) < sr && !d.f) {
+                    d.f = true; found++; hit = true;
+                    draw(sx, sy, sr, '#22c55e');
+                }
+            });
+            if(hit) {
+                document.getElementById('score').innerText = `Found: ${found} / 8`;
+                if(found===8) alert("Winner!");
+            } else {
+                const a = document.getElementById('area');
+                a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake');
+            }
+        }
+        function draw(x,y,r,c){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.strokeStyle=c; ctx.lineWidth=4; ctx.stroke(); }
+        function reveal() {
+            const s = img.naturalWidth / img.clientWidth;
+            diffs.forEach(d => draw(d.x/s, d.y/s, d.r/s, d.f ? '#22c55e' : '#ef4444'));
+        }
+    </script>
+</body>
+</html>
